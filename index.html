@@ -391,6 +391,8 @@ function start() {
     document.getElementById('main').hidden = false;
     return msg('ยังไม่ได้ตั้งค่า config.js (ต้องมี API_URL และ API_KEY)', true);
   }
+  document.getElementById('nav').hidden = false;
+  document.getElementById('main').hidden = false;
   buildNav();
   go('summary');
 }
