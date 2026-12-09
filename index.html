@@ -5,50 +5,85 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ระบบติดตามงานก่อสร้าง</title>
 <style>
-  body{font-family:Arial,"Sarabun",sans-serif;margin:0;background:#f4f6fa;color:#222}
-  header{background:#1f3864;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
-  header h2{margin:0;font-size:18px}
-  header button{background:#fff;color:#1f3864;border:0;padding:6px 10px;border-radius:6px;cursor:pointer}
-  nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 20px;background:#fff;border-bottom:1px solid #ddd;position:sticky;top:0;z-index:2}
-  nav button{border:1px solid #1f3864;background:#fff;padding:6px 12px;border-radius:6px;cursor:pointer}
-  nav button.active{background:#1f3864;color:#fff}
-  main{padding:16px 20px}
-  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
-  .card{background:#fff;border-radius:8px;padding:12px;box-shadow:0 1px 2px #0002}
-  .card small{color:#555}
-  .card b{display:block;font-size:20px;margin-top:4px}
-  .wrap{overflow:auto;max-height:70vh;background:#fff;border-radius:8px}
-  table{border-collapse:collapse;width:100%;font-size:13px}
-  th,td{border:1px solid #ddd;padding:6px;vertical-align:top}
-  th{background:#1f3864;color:#fff;position:sticky;top:0;z-index:1}
-  input,select{width:100%;box-sizing:border-box;padding:4px;font:inherit;min-width:70px}
-  .ro{background:#f3f3f3}
-  .num{text-align:right;white-space:nowrap}
-  .msg{margin:8px 0;min-height:18px}
+  *{box-sizing:border-box}
+  body{font-family:Arial,"Sarabun",sans-serif;margin:0;background:#f4f6fa;color:#222;font-size:14px}
+  header{background:#1f3864;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  header h2{margin:0;font-size:17px}
+  header button{background:#fff;color:#1f3864;border:0;padding:6px 12px;border-radius:6px;cursor:pointer;font:inherit}
+
+  nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px;background:#fff;border-bottom:1px solid #dde2ea;position:sticky;top:0;z-index:5}
+  nav button{border:1px solid #1f3864;background:#fff;color:#1f3864;padding:7px 12px;border-radius:20px;cursor:pointer;font:inherit}
+  nav button.active{background:#1f3864;color:#fff;font-weight:bold}
+
+  main{padding:14px 16px;max-width:1400px;margin:0 auto}
+  .msg{margin:0 0 10px;min-height:18px;font-size:13px}
   .ok{color:#0a7a3a}.err{color:#c00}
-  .panel{background:#fff;border-radius:8px;padding:14px;margin-bottom:14px}
-  .panel h3{margin:0 0 10px;font-size:15px}
-  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
-  .row label{display:flex;flex-direction:column;font-size:12px;gap:3px}
-  .btn{background:#1f3864;color:#fff;border:0;padding:6px 12px;border-radius:6px;cursor:pointer}
-  .btn-s{padding:4px 10px;cursor:pointer}
-  #setup{background:#fff;padding:18px;border-radius:8px;max-width:560px;margin:30px auto}
-  #setup label{display:block;margin:8px 0;font-size:13px}
+
+  /* สรุป */
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+  .card{background:#fff;border-radius:10px;padding:14px;box-shadow:0 1px 2px #0001}
+  .card small{color:#555;font-size:12px}
+  .card b{display:block;font-size:20px;margin-top:6px;color:#1f3864}
+  .note{font-size:12px;color:#666;margin-top:12px}
+
+  /* แถบค้นหา */
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .toolbar input,.toolbar select{padding:8px 10px;border:1px solid #c5ccd8;border-radius:8px;font:inherit;background:#fff}
+  .toolbar #q{flex:1 1 220px;max-width:420px}
+  .count{color:#555;font-size:12px;margin-left:auto}
+
+  /* การ์ดรายการ */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+  .item{background:#fff;border-radius:10px;box-shadow:0 1px 2px #0001;border-left:4px solid #c5ccd8;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+  .item[hidden]{display:none}
+  .item.dirty{border-left-color:#e08a00;box-shadow:0 0 0 1px #e08a00 inset}
+  .item-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .item-id{font-size:12px;color:#666}
+  .item-title{font-weight:bold;font-size:15px;line-height:1.45;margin-top:2px}
+  .meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#555;background:#f7f9fc;border-radius:6px;padding:6px 8px}
+  .meta b{color:#222;font-weight:600}
+  .var-up{color:#c00 !important}.var-down{color:#0a7a3a !important}
+
+  .badge{font-size:12px;padding:3px 9px;border-radius:12px;white-space:nowrap;background:#eceff5;color:#333}
+  .b-ok{background:#e3f5ea;color:#0a7a3a}
+  .b-warn{background:#fff3d6;color:#8a5a00}
+  .b-err{background:#fde4e4;color:#b00020}
+
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+  .fields label{display:flex;flex-direction:column;font-size:12px;color:#444;gap:3px;min-width:0}
+  .fields .full{grid-column:1/-1}
+  .fields input,.fields select{width:100%;min-width:0;padding:7px 8px;border:1px solid #c5ccd8;border-radius:6px;font:inherit;font-size:14px;background:#fff}
+  .fields input:focus,.fields select:focus,.toolbar input:focus,.toolbar select:focus{outline:2px solid #9db4df;border-color:#1f3864}
+
+  .item-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
+  .dirty-note{font-size:12px;color:#b36b00}
+  .btn{background:#1f3864;color:#fff;border:0;padding:8px 16px;border-radius:8px;cursor:pointer;font:inherit}
+  .btn:disabled{background:#c5ccd8;color:#fff;cursor:default}
+
+  /* เพิ่มประเด็น */
+  details.panel{background:#fff;border-radius:10px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 2px #0001}
+  details.panel summary{cursor:pointer;font-weight:bold;color:#1f3864}
+  .addrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px 10px;margin-top:10px;align-items:end}
+  .addrow label{display:flex;flex-direction:column;font-size:12px;color:#444;gap:3px}
+  .addrow input{padding:7px 8px;border:1px solid #c5ccd8;border-radius:6px;font:inherit}
+  .addrow .full{grid-column:1/-1}
+
+  /* ตั้งค่า */
+  #setup{background:#fff;padding:18px;border-radius:10px;max-width:560px;margin:30px auto}
+  #setup label{display:flex;flex-direction:column;margin:10px 0;font-size:13px;gap:4px}
+  #setup input{padding:8px;border:1px solid #c5ccd8;border-radius:6px;font:inherit}
+
+  @media (max-width:640px){
+    .grid{grid-template-columns:1fr}
+    .fields{grid-template-columns:1fr}
+    .count{margin-left:0;width:100%}
+  }
 </style>
 </head>
 <body>
 <header>
   <h2 id="title">ระบบติดตามงานก่อสร้าง</h2>
-  <button id="btnSettings">ตั้งค่าการเชื่อมต่อ</button>
 </header>
-
-<div id="setup" hidden>
-  <h3>ตั้งค่าการเชื่อมต่อ</h3>
-  <p style="font-size:13px;color:#555">วาง URL ของ Apps Script Web App และกุญแจ API (ค่า API_KEY ที่ตั้งไว้ในหลังบ้าน)</p>
-  <label>URL Web App<input id="inUrl" placeholder="https://script.google.com/macros/s/.../exec"></label>
-  <label>กุญแจ API<input id="inKey" type="password"></label>
-  <div style="margin-top:10px"><button class="btn" id="btnSave">บันทึก</button></div>
-</div>
 
 <nav id="nav" hidden></nav>
 <main id="main" hidden>
@@ -59,9 +94,10 @@
 <script src="config.js"></script>
 <script>
 /* ============ การตั้งค่า ============ */
+// ค่าการเชื่อมต่ออ่านจาก config.js (API_URL, API_KEY)
 const cfg = {
-  url: localStorage.getItem('apiUrl') || (typeof API_URL !== 'undefined' ? API_URL : ''),
-  key: localStorage.getItem('apiKey') || ''
+  url: typeof API_URL !== 'undefined' ? API_URL : '',
+  key: typeof API_KEY !== 'undefined' ? API_KEY : ''
 };
 
 const TABS = [
@@ -87,9 +123,9 @@ const TABS = [
       { key: 'qty', label: 'ปริมาณ', type: 'number' },
       { key: 'ref_total', label: 'อ้างอิงรวม', type: 'money', ro: true },
       { key: 'actual_total', label: 'ราคาจริงรวม', type: 'money' },
-      { key: 'variance', label: 'ส่วนต่าง (+เพิ่ม/−ลด)', type: 'money', ro: true },
+      { key: 'variance', label: 'ส่วนต่าง', type: 'money', ro: true, variance: true },
       { key: 'supply_type', label: 'ประเภทการจัดหา', type: 'select', opts: ['รวมในค่าจ้าง', 'ผู้ว่าจ้างจัดซื้อเอง', 'ปรับเพิ่มตามจริง'] },
-      { key: 'price_note', label: 'หมายเหตุราคา', ro: true } ] },
+      { key: 'price_note', label: 'หมายเหตุราคา', ro: true, full: true } ] },
   { id: 'Drawings', label: 'ทะเบียนแบบ', cols: [
       { key: 'code', label: 'รหัสแบบ', ro: true },
       { key: 'group', label: 'หมวด', ro: true },
@@ -97,23 +133,39 @@ const TABS = [
       { key: 'status', label: 'สถานะ', type: 'select', opts: ['ยังไม่ได้รับ', 'ได้รับแล้ว', 'ตรวจแล้ว', 'ต้องแก้ไข'] },
       { key: 'received_date', label: 'วันที่ได้รับ', type: 'date' },
       { key: 'revision', label: 'ฉบับแก้ไข' },
-      { key: 'note', label: 'หมายเหตุ' } ] },
+      { key: 'note', label: 'หมายเหตุ', full: true } ] },
   { id: 'Issues', label: 'ประเด็นติดตาม', cols: [
       { key: 'id', label: 'เลขที่', ro: true },
       { key: 'date_found', label: 'วันที่พบ', type: 'date' },
       { key: 'category', label: 'หมวด' },
-      { key: 'detail', label: 'รายละเอียด' },
+      { key: 'detail', label: 'รายละเอียด', full: true },
       { key: 'owner', label: 'ผู้รับผิดชอบ' },
       { key: 'due', label: 'กำหนดแก้ไข', type: 'date' },
       { key: 'status', label: 'สถานะ', type: 'select', opts: ['เปิด', 'กำลังดำเนินการ', 'ปิดแล้ว'] },
-      { key: 'resolution', label: 'วิธีแก้ไข' } ] },
+      { key: 'resolution', label: 'วิธีแก้ไข', full: true } ] },
   { id: 'Config', label: 'ตั้งค่าโครงการ', cols: [
       { key: 'key', label: 'รายการ', ro: true },
-      { key: 'value', label: 'ค่า' } ] }
+      { key: 'value', label: 'ค่า', full: true } ] }
 ];
 
 const SHEET_KEY = { Payments: 'id', Items: 'id', Drawings: 'code', Issues: 'id', Config: 'key' };
-let state = { tab: 'summary', data: null };
+// คอลัมน์ที่ใช้เป็นหัวข้อของการ์ด
+const TITLE_KEY = { Payments: 'condition', Items: 'text', Drawings: 'name', Issues: 'detail', Config: 'key' };
+// ข้อความระบุรายการที่แสดงเหนือหัวข้อ
+const ID_LABEL = {
+  Payments: r => 'งวดที่ ' + r.no,
+  Items: r => 'รายการ ' + r.id,
+  Drawings: r => 'แบบ ' + r.code,
+  Issues: r => 'ประเด็น #' + r.id,
+  Config: () => 'ค่าตั้งต้น'
+};
+// สีของป้ายสถานะ
+const DONE = ['เสร็จ', 'จ่ายแล้ว', 'ได้รับแล้ว', 'ตรวจแล้ว', 'ปิดแล้ว'];
+const DOING = ['กำลังทำ', 'พร้อมเบิก', 'กำลังดำเนินการ'];
+const PROBLEM = ['มีปัญหา', 'ต้องแก้ไข', 'เปิด'];
+const statusClass = v => DONE.includes(v) ? 'b-ok' : DOING.includes(v) ? 'b-warn' : PROBLEM.includes(v) ? 'b-err' : '';
+
+let state = { tab: 'summary', data: null, q: '', st: '' };
 
 /* ============ การเชื่อมต่อ API ============ */
 async function api(action, payload = {}) {
@@ -136,24 +188,6 @@ function msg(text, isErr) {
 const fmtMoney = v => (v === '' || v === null || v === undefined) ? '' : Number(v).toLocaleString('th-TH', { maximumFractionDigits: 2 });
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/* ============ ตั้งค่า ============ */
-function showSetup(show) {
-  document.getElementById('setup').hidden = !show;
-  document.getElementById('nav').hidden = show;
-  document.getElementById('main').hidden = show;
-  document.getElementById('inUrl').value = cfg.url;
-  document.getElementById('inKey').value = cfg.key;
-}
-document.getElementById('btnSettings').onclick = () => showSetup(true);
-document.getElementById('btnSave').onclick = () => {
-  cfg.url = document.getElementById('inUrl').value.trim();
-  cfg.key = document.getElementById('inKey').value.trim();
-  localStorage.setItem('apiUrl', cfg.url);
-  localStorage.setItem('apiKey', cfg.key);
-  showSetup(false);
-  start();
-};
-
 /* ============ แถบเมนู ============ */
 function buildNav() {
   const nav = document.getElementById('nav');
@@ -165,6 +199,7 @@ function buildNav() {
 }
 
 async function go(tab) {
+  if (state.tab !== tab) { state.q = ''; state.st = ''; }
   state.tab = tab;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   msg('กำลังโหลด...');
@@ -195,68 +230,142 @@ async function renderSummary() {
     ${card('กำหนดแล้วเสร็จ (สูงสุด)', s.deadline || 'ยังไม่กรอกวันเริ่มงาน')}
     ${card('ค่าปรับโดยประมาณ (บาท)', fmtMoney(s.penalty))}
   </div>
-  <p style="font-size:12px;color:#666;margin-top:12px">ตัวเลขคำนวณจากชีต Payments / Items / Drawings / Issues / Config</p>`;
+  <p class="note">ตัวเลขคำนวณจากชีต Payments / Items / Drawings / Issues / Config</p>`;
   msg('');
 }
 
-/* ============ ตารางแก้ไขได้ ============ */
-function renderTable(tab) {
-  const rows = state.data[tab.id] || [];
+/* ============ การ์ดรายการ (แก้ไขได้) ============ */
+function renderCard(tab, r) {
   const sheetKey = SHEET_KEY[tab.id];
-  const head = tab.cols.map(c => `<th>${esc(c.label)}</th>`).join('') + '<th></th>';
+  const titleKey = TITLE_KEY[tab.id];
+  const hasStatus = tab.cols.some(c => c.key === 'status');
+  const id = r[sheetKey];
 
-  const body = rows.map(r => {
-    const id = r[sheetKey];
-    const cells = tab.cols.map(c => {
-      const v = r[c.key];
-      if (c.ro) {
-        const txt = c.type === 'money' ? fmtMoney(v) : esc(v);
-        return `<td class="${c.type === 'money' || c.type === 'number' ? 'num ' : ''}ro">${txt}</td>`;
-      }
-      if (c.type === 'select') {
-        const opts = c.opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('');
-        return `<td><select data-k="${c.key}" data-orig="${esc(v)}">${opts}</select></td>`;
-      }
-      const type = c.type === 'date' ? 'date' : (c.type === 'money' || c.type === 'number') ? 'number' : 'text';
-      const val = c.type === 'date' ? esc(v) : esc(v);
-      return `<td><input type="${type}" step="any" data-k="${c.key}" data-orig="${val}" value="${val}"></td>`;
-    }).join('');
-    return `<tr data-id="${esc(id)}">${cells}<td><button class="btn-s" data-save>บันทึก</button></td></tr>`;
+  // ข้อมูลอ่านอย่างเดียว (ยกเว้นหัวข้อ)
+  const meta = tab.cols.filter(c => c.ro && c.key !== titleKey && c.key !== sheetKey).map(c => {
+    const raw = r[c.key];
+    if (raw === '' || raw === null || raw === undefined) return '';
+    const txt = c.type === 'money' ? fmtMoney(raw) : esc(raw);
+    const cls = c.variance ? (Number(raw) > 0 ? ' var-up' : Number(raw) < 0 ? ' var-down' : '') : '';
+    return `<span>${esc(c.label)}: <b class="${cls.trim()}">${txt}</b></span>`;
   }).join('');
 
-  const addForm = tab.id === 'Issues' ? `
-    <div class="panel"><h3>เพิ่มประเด็นใหม่</h3>
-      <div class="row">
-        <label>หมวด<input id="nCat"></label>
-        <label>รายละเอียด<input id="nDet" style="min-width:260px"></label>
-        <label>ผู้รับผิดชอบ<input id="nOwn"></label>
-        <label>กำหนดแก้ไข<input id="nDue" type="date"></label>
-        <button class="btn" id="btnAddIssue">เพิ่ม</button>
-      </div></div>` : '';
+  // ช่องแก้ไข
+  const fields = tab.cols.filter(c => !c.ro).map(c => {
+    const v = r[c.key] ?? '';
+    let input;
+    if (c.type === 'select') {
+      input = `<select data-k="${c.key}" data-orig="${esc(v)}">${c.opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    } else {
+      const type = c.type === 'date' ? 'date' : (c.type === 'money' || c.type === 'number') ? 'number' : 'text';
+      const inputmode = (c.type === 'money' || c.type === 'number') ? ' inputmode="decimal"' : '';
+      input = `<input type="${type}" step="any"${inputmode} data-k="${c.key}" data-orig="${esc(v)}" value="${esc(v)}">`;
+    }
+    return `<label class="${c.full ? 'full' : ''}">${esc(c.label)}${input}</label>`;
+  }).join('');
 
-  document.getElementById('view').innerHTML = `${addForm}
-    <div class="wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  const badge = hasStatus ? `<span class="badge ${statusClass(r.status)}">${esc(r.status || '—')}</span>` : '';
+  const search = esc(Object.values(r).join(' ').toLowerCase());
 
-  document.querySelectorAll('[data-save]').forEach(btn => {
-    btn.onclick = () => saveRow(tab, btn.closest('tr'));
-  });
-  const add = document.getElementById('btnAddIssue');
-  if (add) add.onclick = addIssue;
+  return `<article class="item" data-id="${esc(id)}" data-status="${esc(r.status ?? '')}" data-search="${search}">
+    <div class="item-head">
+      <div><div class="item-id">${esc(ID_LABEL[tab.id](r))}</div><div class="item-title">${esc(r[titleKey])}</div></div>
+      ${badge}
+    </div>
+    ${meta ? `<div class="meta">${meta}</div>` : ''}
+    ${fields ? `<div class="fields">${fields}</div>` : ''}
+    <div class="item-foot">
+      <span class="dirty-note"></span>
+      <button class="btn" data-save disabled>บันทึก</button>
+    </div>
+  </article>`;
 }
 
-async function saveRow(tab, tr) {
+function renderTable(tab) {
+  const rows = state.data[tab.id] || [];
+  const statusCol = tab.cols.find(c => c.key === 'status');
+
+  const toolbar = `<div class="toolbar">
+      <input id="q" type="search" placeholder="ค้นหา..." value="${esc(state.q)}">
+      ${statusCol ? `<select id="stF"><option value="">สถานะทั้งหมด</option>${statusCol.opts.map(o => `<option ${o === state.st ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>` : ''}
+      <span class="count" id="count"></span>
+    </div>`;
+
+  const addForm = tab.id === 'Issues' ? `
+    <details class="panel">
+      <summary>+ เพิ่มประเด็นใหม่</summary>
+      <div class="addrow">
+        <label>หมวด<input id="nCat"></label>
+        <label class="full">รายละเอียด<input id="nDet"></label>
+        <label>ผู้รับผิดชอบ<input id="nOwn"></label>
+        <label>กำหนดแก้ไข<input id="nDue" type="date"></label>
+        <div><button class="btn" id="btnAddIssue">เพิ่มประเด็น</button></div>
+      </div>
+    </details>` : '';
+
+  const cards = rows.map(r => renderCard(tab, r)).join('');
+  document.getElementById('view').innerHTML = `${addForm}${toolbar}
+    <div class="grid" id="grid">${cards || '<p class="note">ยังไม่มีข้อมูล</p>'}</div>`;
+
+  // ค้นหาและกรองสถานะ
+  const q = document.getElementById('q');
+  q.oninput = () => { state.q = q.value; applyFilter(); };
+  const st = document.getElementById('stF');
+  if (st) st.onchange = () => { state.st = st.value; applyFilter(); };
+
+  // ปุ่มบันทึกและการตรวจจับการแก้ไข
+  document.querySelectorAll('#grid .item').forEach(card => {
+    const inputs = card.querySelectorAll('[data-k]');
+    const btn = card.querySelector('[data-save]');
+    const check = () => {
+      let n = 0;
+      inputs.forEach(el => { if (el.value !== el.dataset.orig) n++; });
+      card.classList.toggle('dirty', n > 0);
+      btn.disabled = n === 0;
+      card.querySelector('.dirty-note').textContent = n ? `แก้ไขแล้ว ${n} ช่อง` : '';
+    };
+    inputs.forEach(el => { el.addEventListener('input', check); el.addEventListener('change', check); });
+    btn.onclick = () => saveRow(tab, card);
+  });
+
+  const add = document.getElementById('btnAddIssue');
+  if (add) add.onclick = addIssue;
+  applyFilter();
+}
+
+function applyFilter() {
+  const q = (state.q || '').trim().toLowerCase();
+  const st = state.st || '';
+  let shown = 0;
+  const cards = document.querySelectorAll('#grid .item');
+  cards.forEach(el => {
+    const ok = (!q || el.dataset.search.includes(q)) && (!st || el.dataset.status === st);
+    el.hidden = !ok;
+    if (ok) shown++;
+  });
+  const count = document.getElementById('count');
+  if (count) count.textContent = `แสดง ${shown} จาก ${cards.length} รายการ`;
+}
+
+async function saveRow(tab, card) {
   const fields = {};
-  tr.querySelectorAll('[data-k]').forEach(el => {
+  card.querySelectorAll('[data-k]').forEach(el => {
     if (el.value !== el.dataset.orig) fields[el.dataset.k] = el.value;
   });
   if (!Object.keys(fields).length) return msg('ไม่มีการเปลี่ยนแปลง');
+  const btn = card.querySelector('[data-save]');
+  btn.disabled = true;
+  btn.textContent = 'กำลังบันทึก...';
   try {
-    await api('update', { sheet: tab.id, id: tr.dataset.id, fields });
-    msg('บันทึกแล้ว');
+    await api('update', { sheet: tab.id, id: card.dataset.id, fields });
     state.data = null;
     await go(tab.id);
     msg('บันทึกแล้ว');
-  } catch (e) { msg(e.message, true); }
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = 'บันทึก';
+    msg(e.message, true);
+  }
 }
 
 async function addIssue() {
@@ -277,8 +386,11 @@ async function addIssue() {
 
 /* ============ เริ่มต้น ============ */
 function start() {
-  if (!cfg.url || !cfg.key) return showSetup(true);
-  document.getElementById('title').textContent = 'ระบบติดตามงานก่อสร้าง';
+  if (!cfg.url || !cfg.key) {
+    document.getElementById('nav').hidden = true;
+    document.getElementById('main').hidden = false;
+    return msg('ยังไม่ได้ตั้งค่า config.js (ต้องมี API_URL และ API_KEY)', true);
+  }
   buildNav();
   go('summary');
 }
