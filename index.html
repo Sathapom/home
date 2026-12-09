@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ระบบติดตามงานก่อสร้าง</title>
+<style>
+  body{font-family:Arial,"Sarabun",sans-serif;margin:0;background:#f4f6fa;color:#222}
+  header{background:#1f3864;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  header h2{margin:0;font-size:18px}
+  header button{background:#fff;color:#1f3864;border:0;padding:6px 10px;border-radius:6px;cursor:pointer}
+  nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 20px;background:#fff;border-bottom:1px solid #ddd;position:sticky;top:0;z-index:2}
+  nav button{border:1px solid #1f3864;background:#fff;padding:6px 12px;border-radius:6px;cursor:pointer}
+  nav button.active{background:#1f3864;color:#fff}
+  main{padding:16px 20px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+  .card{background:#fff;border-radius:8px;padding:12px;box-shadow:0 1px 2px #0002}
+  .card small{color:#555}
+  .card b{display:block;font-size:20px;margin-top:4px}
+  .wrap{overflow:auto;max-height:70vh;background:#fff;border-radius:8px}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{border:1px solid #ddd;padding:6px;vertical-align:top}
+  th{background:#1f3864;color:#fff;position:sticky;top:0;z-index:1}
+  input,select{width:100%;box-sizing:border-box;padding:4px;font:inherit;min-width:70px}
+  .ro{background:#f3f3f3}
+  .num{text-align:right;white-space:nowrap}
+  .msg{margin:8px 0;min-height:18px}
+  .ok{color:#0a7a3a}.err{color:#c00}
+  .panel{background:#fff;border-radius:8px;padding:14px;margin-bottom:14px}
+  .panel h3{margin:0 0 10px;font-size:15px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+  .row label{display:flex;flex-direction:column;font-size:12px;gap:3px}
+  .btn{background:#1f3864;color:#fff;border:0;padding:6px 12px;border-radius:6px;cursor:pointer}
+  .btn-s{padding:4px 10px;cursor:pointer}
+  #setup{background:#fff;padding:18px;border-radius:8px;max-width:560px;margin:30px auto}
+  #setup label{display:block;margin:8px 0;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h2 id="title">ระบบติดตามงานก่อสร้าง</h2>
+  <button id="btnSettings">ตั้งค่าการเชื่อมต่อ</button>
+</header>
+
+<div id="setup" hidden>
+  <h3>ตั้งค่าการเชื่อมต่อ</h3>
+  <p style="font-size:13px;color:#555">วาง URL ของ Apps Script Web App และกุญแจ API (ค่า API_KEY ที่ตั้งไว้ในหลังบ้าน)</p>
+  <label>URL Web App<input id="inUrl" placeholder="https://script.google.com/macros/s/.../exec"></label>
+  <label>กุญแจ API<input id="inKey" type="password"></label>
+  <div style="margin-top:10px"><button class="btn" id="btnSave">บันทึก</button></div>
+</div>
+
+<nav id="nav" hidden></nav>
+<main id="main" hidden>
+  <div id="msg" class="msg"></div>
+  <div id="view"></div>
+</main>
+
+<script src="config.js"></script>
+<script>
+/* ============ การตั้งค่า ============ */
+const cfg = {
+  url: localStorage.getItem('apiUrl') || (typeof API_URL !== 'undefined' ? API_URL : ''),
+  key: localStorage.getItem('apiKey') || ''
+};
+
+const TABS = [
+  { id: 'summary', label: 'สรุป' },
+  { id: 'Payments', label: 'งวดจ่ายเงิน', cols: [
+      { key: 'no', label: 'งวด', ro: true },
+      { key: 'condition', label: 'งานที่ต้องเสร็จตามงวด', ro: true },
+      { key: 'amount', label: 'จำนวนเงิน', type: 'money', ro: true },
+      { key: 'status', label: 'สถานะ', type: 'select', opts: ['ยังไม่ถึงกำหนด', 'พร้อมเบิก', 'จ่ายแล้ว'] },
+      { key: 'paid_date', label: 'วันที่จ่าย', type: 'date' },
+      { key: 'note', label: 'หมายเหตุ' } ] },
+  { id: 'Items', label: 'รายการงาน', cols: [
+      { key: 'id', label: 'id', ro: true },
+      { key: 'group', label: 'หมวด', ro: true },
+      { key: 'text', label: 'รายการงาน', ro: true },
+      { key: 'source', label: 'แหล่งที่มา', ro: true },
+      { key: 'pay_no', label: 'งวด', ro: true },
+      { key: 'status', label: 'สถานะ', type: 'select', opts: ['ยังไม่เริ่ม', 'กำลังทำ', 'เสร็จ', 'มีปัญหา'] },
+      { key: 'responsible', label: 'ผู้รับผิดชอบ' },
+      { key: 'done_date', label: 'วันที่เสร็จ', type: 'date' },
+      { key: 'ref_unit', label: 'ราคาอ้างอิง/หน่วย', type: 'money' },
+      { key: 'unit', label: 'หน่วย' },
+      { key: 'qty', label: 'ปริมาณ', type: 'number' },
+      { key: 'ref_total', label: 'อ้างอิงรวม', type: 'money', ro: true },
+      { key: 'actual_total', label: 'ราคาจริงรวม', type: 'money' },
+      { key: 'variance', label: 'ส่วนต่าง (+เพิ่ม/−ลด)', type: 'money', ro: true },
+      { key: 'supply_type', label: 'ประเภทการจัดหา', type: 'select', opts: ['รวมในค่าจ้าง', 'ผู้ว่าจ้างจัดซื้อเอง', 'ปรับเพิ่มตามจริง'] },
+      { key: 'price_note', label: 'หมายเหตุราคา', ro: true } ] },
+  { id: 'Drawings', label: 'ทะเบียนแบบ', cols: [
+      { key: 'code', label: 'รหัสแบบ', ro: true },
+      { key: 'group', label: 'หมวด', ro: true },
+      { key: 'name', label: 'ชื่อแบบ', ro: true },
+      { key: 'status', label: 'สถานะ', type: 'select', opts: ['ยังไม่ได้รับ', 'ได้รับแล้ว', 'ตรวจแล้ว', 'ต้องแก้ไข'] },
+      { key: 'received_date', label: 'วันที่ได้รับ', type: 'date' },
+      { key: 'revision', label: 'ฉบับแก้ไข' },
+      { key: 'note', label: 'หมายเหตุ' } ] },
+  { id: 'Issues', label: 'ประเด็นติดตาม', cols: [
+      { key: 'id', label: 'เลขที่', ro: true },
+      { key: 'date_found', label: 'วันที่พบ', type: 'date' },
+      { key: 'category', label: 'หมวด' },
+      { key: 'detail', label: 'รายละเอียด' },
+      { key: 'owner', label: 'ผู้รับผิดชอบ' },
+      { key: 'due', label: 'กำหนดแก้ไข', type: 'date' },
+      { key: 'status', label: 'สถานะ', type: 'select', opts: ['เปิด', 'กำลังดำเนินการ', 'ปิดแล้ว'] },
+      { key: 'resolution', label: 'วิธีแก้ไข' } ] },
+  { id: 'Config', label: 'ตั้งค่าโครงการ', cols: [
+      { key: 'key', label: 'รายการ', ro: true },
+      { key: 'value', label: 'ค่า' } ] }
+];
+
+const SHEET_KEY = { Payments: 'id', Items: 'id', Drawings: 'code', Issues: 'id', Config: 'key' };
+let state = { tab: 'summary', data: null };
+
+/* ============ การเชื่อมต่อ API ============ */
+async function api(action, payload = {}) {
+  const res = await fetch(cfg.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ key: cfg.key, action }, payload))
+  });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'เกิดข้อผิดพลาด');
+  return j;
+}
+
+function msg(text, isErr) {
+  const el = document.getElementById('msg');
+  el.textContent = text;
+  el.className = 'msg ' + (isErr ? 'err' : 'ok');
+}
+
+const fmtMoney = v => (v === '' || v === null || v === undefined) ? '' : Number(v).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ============ ตั้งค่า ============ */
+function showSetup(show) {
+  document.getElementById('setup').hidden = !show;
+  document.getElementById('nav').hidden = show;
+  document.getElementById('main').hidden = show;
+  document.getElementById('inUrl').value = cfg.url;
+  document.getElementById('inKey').value = cfg.key;
+}
+document.getElementById('btnSettings').onclick = () => showSetup(true);
+document.getElementById('btnSave').onclick = () => {
+  cfg.url = document.getElementById('inUrl').value.trim();
+  cfg.key = document.getElementById('inKey').value.trim();
+  localStorage.setItem('apiUrl', cfg.url);
+  localStorage.setItem('apiKey', cfg.key);
+  showSetup(false);
+  start();
+};
+
+/* ============ แถบเมนู ============ */
+function buildNav() {
+  const nav = document.getElementById('nav');
+  nav.innerHTML = TABS.map(t => `<button data-tab="${t.id}">${t.label}</button>`).join('');
+  nav.onclick = e => {
+    const b = e.target.closest('button[data-tab]');
+    if (b) go(b.dataset.tab);
+  };
+}
+
+async function go(tab) {
+  state.tab = tab;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  msg('กำลังโหลด...');
+  try {
+    if (!state.data || tab !== 'summary') state.data = (await api('list')).data;
+    if (tab === 'summary') return renderSummary();
+    renderTable(TABS.find(t => t.id === tab));
+    msg('');
+  } catch (e) { msg(e.message, true); }
+}
+
+/* ============ สรุป ============ */
+async function renderSummary() {
+  const s = (await api('summary')).data;
+  const card = (label, value) => `<div class="card"><small>${label}</small><b>${value}</b></div>`;
+  const pct = v => (v * 100).toFixed(1) + '%';
+  document.getElementById('view').innerHTML = `<div class="cards">
+    ${card('ค่าจ้างตามสัญญา (บาท)', fmtMoney(s.contract_value))}
+    ${card('จ่ายแล้ว (บาท)', fmtMoney(s.paid) + ' (' + pct(s.paid_pct) + ')')}
+    ${card('คงเหลือต้องจ่าย (บาท)', fmtMoney(s.remaining))}
+    ${card('งานที่เสร็จ', s.items_done + ' / ' + s.items_total + ' (' + pct(s.items_pct) + ')')}
+    ${card('ราคาอ้างอิงรวม (บาท)', fmtMoney(s.ref_total))}
+    ${card('ราคาจริงรวม (บาท)', fmtMoney(s.actual_total))}
+    ${card('ต้องจ่ายเพิ่ม (บาท)', fmtMoney(s.extra_cost))}
+    ${card('คืนเงิน/ประหยัด (บาท)', fmtMoney(s.refund))}
+    ${card('แบบที่ยังไม่ได้รับ', s.drawings_pending + ' แผ่น')}
+    ${card('ประเด็นที่ยังไม่ปิด', s.issues_open + ' เรื่อง')}
+    ${card('กำหนดแล้วเสร็จ (สูงสุด)', s.deadline || 'ยังไม่กรอกวันเริ่มงาน')}
+    ${card('ค่าปรับโดยประมาณ (บาท)', fmtMoney(s.penalty))}
+  </div>
+  <p style="font-size:12px;color:#666;margin-top:12px">ตัวเลขคำนวณจากชีต Payments / Items / Drawings / Issues / Config</p>`;
+  msg('');
+}
+
+/* ============ ตารางแก้ไขได้ ============ */
+function renderTable(tab) {
+  const rows = state.data[tab.id] || [];
+  const sheetKey = SHEET_KEY[tab.id];
+  const head = tab.cols.map(c => `<th>${esc(c.label)}</th>`).join('') + '<th></th>';
+
+  const body = rows.map(r => {
+    const id = r[sheetKey];
+    const cells = tab.cols.map(c => {
+      const v = r[c.key];
+      if (c.ro) {
+        const txt = c.type === 'money' ? fmtMoney(v) : esc(v);
+        return `<td class="${c.type === 'money' || c.type === 'number' ? 'num ' : ''}ro">${txt}</td>`;
+      }
+      if (c.type === 'select') {
+        const opts = c.opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('');
+        return `<td><select data-k="${c.key}" data-orig="${esc(v)}">${opts}</select></td>`;
+      }
+      const type = c.type === 'date' ? 'date' : (c.type === 'money' || c.type === 'number') ? 'number' : 'text';
+      const val = c.type === 'date' ? esc(v) : esc(v);
+      return `<td><input type="${type}" step="any" data-k="${c.key}" data-orig="${val}" value="${val}"></td>`;
+    }).join('');
+    return `<tr data-id="${esc(id)}">${cells}<td><button class="btn-s" data-save>บันทึก</button></td></tr>`;
+  }).join('');
+
+  const addForm = tab.id === 'Issues' ? `
+    <div class="panel"><h3>เพิ่มประเด็นใหม่</h3>
+      <div class="row">
+        <label>หมวด<input id="nCat"></label>
+        <label>รายละเอียด<input id="nDet" style="min-width:260px"></label>
+        <label>ผู้รับผิดชอบ<input id="nOwn"></label>
+        <label>กำหนดแก้ไข<input id="nDue" type="date"></label>
+        <button class="btn" id="btnAddIssue">เพิ่ม</button>
+      </div></div>` : '';
+
+  document.getElementById('view').innerHTML = `${addForm}
+    <div class="wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+
+  document.querySelectorAll('[data-save]').forEach(btn => {
+    btn.onclick = () => saveRow(tab, btn.closest('tr'));
+  });
+  const add = document.getElementById('btnAddIssue');
+  if (add) add.onclick = addIssue;
+}
+
+async function saveRow(tab, tr) {
+  const fields = {};
+  tr.querySelectorAll('[data-k]').forEach(el => {
+    if (el.value !== el.dataset.orig) fields[el.dataset.k] = el.value;
+  });
+  if (!Object.keys(fields).length) return msg('ไม่มีการเปลี่ยนแปลง');
+  try {
+    await api('update', { sheet: tab.id, id: tr.dataset.id, fields });
+    msg('บันทึกแล้ว');
+    state.data = null;
+    await go(tab.id);
+    msg('บันทึกแล้ว');
+  } catch (e) { msg(e.message, true); }
+}
+
+async function addIssue() {
+  const fields = {
+    category: document.getElementById('nCat').value,
+    detail: document.getElementById('nDet').value,
+    owner: document.getElementById('nOwn').value,
+    due: document.getElementById('nDue').value
+  };
+  if (!fields.detail) return msg('กรุณากรอกรายละเอียดประเด็น', true);
+  try {
+    await api('create', { fields });
+    state.data = null;
+    await go('Issues');
+    msg('เพิ่มประเด็นแล้ว');
+  } catch (e) { msg(e.message, true); }
+}
+
+/* ============ เริ่มต้น ============ */
+function start() {
+  if (!cfg.url || !cfg.key) return showSetup(true);
+  document.getElementById('title').textContent = 'ระบบติดตามงานก่อสร้าง';
+  buildNav();
+  go('summary');
+}
+start();
+</script>
+</body>
+</html>
