@@ -49,6 +49,8 @@
   .meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#555;background:#f7f9fc;border-radius:6px;padding:6px 8px}
   .meta b{color:#222;font-weight:600}
   .var-up{color:#c00 !important}.var-down{color:#0a7a3a !important}
+  .meta .big{font-size:14px;color:#1f3864;font-weight:bold;width:100%}
+  .meta .big b{font-size:16px;color:#1f3864}
 
   .badge{font-size:12px;padding:3px 9px;border-radius:12px;white-space:nowrap;background:#eceff5;color:#333}
   .b-ok{background:#e3f5ea;color:#0a7a3a}
@@ -121,10 +123,19 @@ const TABS = [
   { id: 'Payments', label: 'งวดจ่ายเงิน', cols: [
       { key: 'no', label: 'งวด', ro: true },
       { key: 'condition', label: 'งานที่ต้องเสร็จตามงวด', ro: true },
-      { key: 'amount', label: 'จำนวนเงิน', type: 'money', ro: true },
-      { key: 'status', label: 'สถานะ', type: 'select', opts: ['ยังไม่ถึงกำหนด', 'พร้อมเบิก', 'จ่ายแล้ว'] },
+      { key: 'amount', label: 'ค่างวดตามสัญญา', type: 'money', ro: true },
+      { key: 'items_done', label: 'รายการงานที่เสร็จ', ro: true, fmt: r => r.items_done + ' / ' + r.items_total },
+      { key: 'ready', label: 'ความพร้อมเบิก', ro: true },
+      { key: 'extra_cost', label: 'ส่วนต่างเพิ่ม', type: 'money', ro: true },
+      { key: 'refund', label: 'ส่วนที่หักคืน', type: 'money', ro: true },
+      { key: 'payable', label: 'ยอดที่ต้องจ่ายบริษัท', type: 'money', ro: true, big: true },
+      { key: 'status', label: 'สถานะการเบิก', type: 'select', opts: ['ยังไม่ถึงกำหนด', 'พร้อมเบิก', 'ขอเบิกแล้ว', 'จ่ายแล้ว'] },
+      { key: 'claim_date', label: 'วันที่ขอเบิก', type: 'date' },
+      { key: 'claim_no', label: 'เลขที่ใบเบิก' },
+      { key: 'paid_amount', label: 'จ่ายจริง (บาท)', type: 'money' },
+      { key: 'balance', label: 'ค้างจ่าย', type: 'money', ro: true },
       { key: 'paid_date', label: 'วันที่จ่าย', type: 'date' },
-      { key: 'note', label: 'หมายเหตุ' } ] },
+      { key: 'note', label: 'หมายเหตุ', full: true } ] },
   { id: 'Items', label: 'รายการงาน', cols: [
       { key: 'id', label: 'id', ro: true },
       { key: 'group', label: 'หมวด', ro: true },
@@ -142,14 +153,6 @@ const TABS = [
       { key: 'variance', label: 'ส่วนต่าง', type: 'money', ro: true, variance: true },
       { key: 'supply_type', label: 'ประเภทการจัดหา', type: 'select', opts: ['รวมในค่าจ้าง', 'ผู้ว่าจ้างจัดซื้อเอง', 'ปรับเพิ่มตามจริง'] },
       { key: 'price_note', label: 'หมายเหตุราคา', ro: true, full: true } ] },
-  { id: 'Drawings', label: 'ทะเบียนแบบ', cols: [
-      { key: 'code', label: 'รหัสแบบ', ro: true },
-      { key: 'group', label: 'หมวด', ro: true },
-      { key: 'name', label: 'ชื่อแบบ', ro: true },
-      { key: 'status', label: 'สถานะ', type: 'select', opts: ['ยังไม่ได้รับ', 'ได้รับแล้ว', 'ตรวจแล้ว', 'ต้องแก้ไข'] },
-      { key: 'received_date', label: 'วันที่ได้รับ', type: 'date' },
-      { key: 'revision', label: 'ฉบับแก้ไข' },
-      { key: 'note', label: 'หมายเหตุ', full: true } ] },
   { id: 'Issues', label: 'ประเด็นติดตาม', cols: [
       { key: 'id', label: 'เลขที่', ro: true },
       { key: 'date_found', label: 'วันที่พบ', type: 'date' },
@@ -164,20 +167,19 @@ const TABS = [
       { key: 'value', label: 'ค่า', full: true } ] }
 ];
 
-const SHEET_KEY = { Payments: 'id', Items: 'id', Drawings: 'code', Issues: 'id', Config: 'key' };
+const SHEET_KEY = { Payments: 'id', Items: 'id', Issues: 'id', Config: 'key' };
 // คอลัมน์ที่ใช้เป็นหัวข้อของการ์ด
-const TITLE_KEY = { Payments: 'condition', Items: 'text', Drawings: 'name', Issues: 'detail', Config: 'key' };
+const TITLE_KEY = { Payments: 'condition', Items: 'text', Issues: 'detail', Config: 'key' };
 // ข้อความระบุรายการที่แสดงเหนือหัวข้อ
 const ID_LABEL = {
   Payments: r => 'งวดที่ ' + r.no,
   Items: r => 'รายการ ' + r.id,
-  Drawings: r => 'แบบ ' + r.code,
   Issues: r => 'ประเด็น #' + r.id,
   Config: () => 'ค่าตั้งต้น'
 };
 // สีของป้ายสถานะ
 const DONE = ['เสร็จ', 'จ่ายแล้ว', 'ได้รับแล้ว', 'ตรวจแล้ว', 'ปิดแล้ว'];
-const DOING = ['กำลังทำ', 'พร้อมเบิก', 'กำลังดำเนินการ'];
+const DOING = ['กำลังทำ', 'พร้อมเบิก', 'ขอเบิกแล้ว', 'กำลังดำเนินการ'];
 const PROBLEM = ['มีปัญหา', 'ต้องแก้ไข', 'เปิด'];
 const statusClass = v => DONE.includes(v) ? 'b-ok' : DOING.includes(v) ? 'b-warn' : PROBLEM.includes(v) ? 'b-err' : '';
 
@@ -234,19 +236,20 @@ async function renderSummary() {
   const pct = v => (v * 100).toFixed(1) + '%';
   document.getElementById('view').innerHTML = `<div class="cards">
     ${card('ค่าจ้างตามสัญญา (บาท)', fmtMoney(s.contract_value))}
+    ${card('ยอดที่ต้องจ่ายบริษัท (บาท)', fmtMoney(s.payable_total))}
     ${card('จ่ายแล้ว (บาท)', fmtMoney(s.paid) + ' (' + pct(s.paid_pct) + ')')}
-    ${card('คงเหลือต้องจ่าย (บาท)', fmtMoney(s.remaining))}
+    ${card('ค้างจ่าย (บาท)', fmtMoney(s.balance))}
+    ${card('งวดที่พร้อมเบิก', s.claims_ready + ' งวด')}
     ${card('งานที่เสร็จ', s.items_done + ' / ' + s.items_total + ' (' + pct(s.items_pct) + ')')}
     ${card('ราคาอ้างอิงรวม (บาท)', fmtMoney(s.ref_total))}
     ${card('ราคาจริงรวม (บาท)', fmtMoney(s.actual_total))}
     ${card('ต้องจ่ายเพิ่ม (บาท)', fmtMoney(s.extra_cost))}
     ${card('คืนเงิน/ประหยัด (บาท)', fmtMoney(s.refund))}
-    ${card('แบบที่ยังไม่ได้รับ', s.drawings_pending + ' แผ่น')}
     ${card('ประเด็นที่ยังไม่ปิด', s.issues_open + ' เรื่อง')}
     ${card('กำหนดแล้วเสร็จ (สูงสุด)', s.deadline || 'ยังไม่กรอกวันเริ่มงาน')}
     ${card('ค่าปรับโดยประมาณ (บาท)', fmtMoney(s.penalty))}
   </div>
-  <p class="note">ตัวเลขคำนวณจากชีต Payments / Items / Drawings / Issues / Config</p>`;
+  <p class="note">ตัวเลขคำนวณจากชีต Payments / Items / Issues / Config</p>`;
   msg('');
 }
 
@@ -260,9 +263,11 @@ function renderCard(tab, r) {
   // ข้อมูลอ่านอย่างเดียว (ยกเว้นหัวข้อ)
   const meta = tab.cols.filter(c => c.ro && c.key !== titleKey && c.key !== sheetKey).map(c => {
     const raw = r[c.key];
+    if (c.fmt) return `<span>${esc(c.label)}: <b>${esc(c.fmt(r))}</b></span>`;
     if (raw === '' || raw === null || raw === undefined) return '';
     const txt = c.type === 'money' ? fmtMoney(raw) : esc(raw);
     const cls = c.variance ? (Number(raw) > 0 ? ' var-up' : Number(raw) < 0 ? ' var-down' : '') : '';
+    if (c.big) return `<span class="big">${esc(c.label)}: <b>${txt}</b></span>`;
     return `<span>${esc(c.label)}: <b class="${cls.trim()}">${txt}</b></span>`;
   }).join('');
 
